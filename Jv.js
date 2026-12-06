@@ -175,41 +175,95 @@ if (textoTraducirEl) {
     });
 }
 
-// ================= REPRODUCTOR POD (AUDIO LOCAL EN ../Can/) =================
+// ================= REPRODUCTOR POD (AUDIO LOCAL EN Can/) =================
 const PISTAS_CULTURALES = [
-    {
-        src: 'Can/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
-        titulo: 'LAST OF A DYING BREED',
-        artista: 'JOJI • RAÍZ VIVA'
-    },
-    {
-        src: 'Can/Motion Picture Soundtrack - Cigarettes After Sex [madTVO1Bons].mp3',
-        titulo: 'MOTION PICTURE SOUNDTRACK',
-        artista: 'CIGARETTES AFTER SEX'
-    },
-    {
-        src: 'Can/Stop Waiting - Cigarettes After Sex [8XjYw8Wuv6Q].mp3',
-        titulo: 'STOP WAITING',
-        artista: 'CIGARETTES AFTER SEX'
-    }
+  {
+    src: 'Can/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
+    titulo: 'LAST OF A DYING BREED',
+    artista: 'JOJI • RAÍZ VIVA'
+  },
+  {
+    src: 'Can/Motion Picture Soundtrack - Cigarettes After Sex [madTVO1Bons].mp3',
+    titulo: 'MOTION PICTURE SOUNDTRACK',
+    artista: 'CIGARETTES AFTER SEX'
+  },
+  {
+    src: 'Can/Stop Waiting - Cigarettes After Sex [8XjYw8Wuv6Q].mp3',
+    titulo: 'STOP WAITING',
+    artista: 'CIGARETTES AFTER SEX'
+  },
+  {
+    src: 'Can/Chicabeba - La obsesion factory.mp3',
+    titulo: 'CHICABEBA',
+    artista: 'LA OBSESION FACTORY'
+  },
+  {
+    src: 'Can/Lady Hoy- La Vendicion.mp3',
+    titulo: 'LADY HOY',
+    artista: 'LA VENDICION'
+  },
+  {
+    src: 'Can/Lo mejor simpre demora - Yeyo.mp3',
+    titulo: 'LO MEJOR SIMPRE DEMORA',
+    artista: 'YEYO'
+  },
+  {
+    src: 'Can/SiNoMeLloranVivo - La Obsesion Factory.mp3',
+    titulo: 'SINOMELLORANVIVO',
+    artista: 'LA OBSESION FACTORY'
+  },
+  {
+    src: 'Can/amor , como estas - yeyo.mp3',
+    titulo: 'AMOR, COMO ESTAS',
+    artista: 'YEYO'
+  },
+  {
+    src: 'Can/Fancy - Yeyo.mp3',
+    titulo: 'FANCY',
+    artista: 'YEYO'
+  }
 ];
 
 const audioPod = new Audio();
+audioPod.volume = 0.85;
 let indicePista = 0;
+let modoAleatorio = false;
 
 function actualizarEstadoUI(textoEstado, reproduciendo) {
     const pod = document.querySelector('.raiz-pod');
     const estadoTxt = document.getElementById('pod-estado');
+    const btnPlay = document.getElementById('btn-play-pause');
     if (pod) pod.classList.toggle('is-playing', Boolean(reproduciendo));
     if (estadoTxt) estadoTxt.textContent = textoEstado;
+    if (btnPlay) btnPlay.textContent = reproduciendo ? '⏸' : '▶';
+}
+
+function renderizarPlaylist() {
+    const lista = document.getElementById('lista-pistas-ui');
+    if (!lista) return;
+    lista.innerHTML = '';
+
+    PISTAS_CULTURALES.forEach((pista, idx) => {
+        const li = document.createElement('li');
+        if (idx === indicePista) li.classList.add('pista-activa');
+        li.innerHTML = `<span>${String(idx + 1).padStart(2, '0')}. ${pista.titulo}</span><span>${idx === indicePista ? '▶' : ''}</span>`;
+        li.onclick = () => cargarPista(idx, true);
+        lista.appendChild(li);
+    });
 }
 
 function pintarInfoPista() {
     const pista = PISTAS_CULTURALES[indicePista];
     const elTitulo = document.getElementById('winamp-cancion');
     const elArtista = document.querySelector('.lcd-artist');
+    const elNum = document.getElementById('pod-track-num');
+
     if (elTitulo && pista) elTitulo.textContent = pista.titulo;
     if (elArtista && pista) elArtista.textContent = pista.artista;
+    if (elNum) {
+        elNum.textContent = `${String(indicePista + 1).padStart(2, '0')} / ${String(PISTAS_CULTURALES.length).padStart(2, '0')}`;
+    }
+    renderizarPlaylist();
 }
 
 function cargarPista(nuevoIndice, autoPlay = false) {
@@ -260,13 +314,52 @@ function controlarReproductor(accion) {
             actualizarProgresoUI(0, audioPod.duration || 0);
             actualizarEstadoUI('LISTO', false);
             break;
-        case 'next':
-            cargarPista(indicePista + 1, !audioPod.paused);
+        case 'next': {
+            const siguiente = modoAleatorio
+                ? Math.floor(Math.random() * PISTAS_CULTURALES.length)
+                : indicePista + 1;
+            cargarPista(siguiente, !audioPod.paused);
             break;
+        }
         case 'prev':
             cargarPista(indicePista - 1, !audioPod.paused);
             break;
     }
+}
+
+function togglePlaylist() {
+    const lista = document.getElementById('pod-playlist');
+    if (lista) lista.classList.toggle('pod-oculto');
+}
+
+function toggleMinimizarPod() {
+    const pod = document.getElementById('raiz-pod');
+    if (pod) pod.classList.toggle('minimizado');
+}
+
+function toggleAleatorio() {
+    modoAleatorio = !modoAleatorio;
+    const btn = document.getElementById('btn-shuffle');
+    if (btn) btn.classList.toggle('activo-shuffle', modoAleatorio);
+}
+
+// Adelantar o retroceder haciendo clic en la barra LCD
+const barraClick = document.getElementById('lcd-track-line');
+if (barraClick) {
+    barraClick.addEventListener('click', (e) => {
+        if (!audioPod.duration || isNaN(audioPod.duration)) return;
+        const rect = barraClick.getBoundingClientRect();
+        const porcentaje = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audioPod.currentTime = porcentaje * audioPod.duration;
+    });
+}
+
+// Control de volumen
+const sliderVolumen = document.getElementById('pod-volumen');
+if (sliderVolumen) {
+    sliderVolumen.addEventListener('input', (e) => {
+        audioPod.volume = parseFloat(e.target.value);
+    });
 }
 
 function formatoMMSS(segundos) {
@@ -299,7 +392,7 @@ audioPod.addEventListener('timeupdate', () => {
 });
 
 audioPod.addEventListener('play', () => {
-    actualizarEstadoUI('REPRODUCIENDO', true);
+    actualizarEstadoUI('SONANDO', true);
 });
 
 audioPod.addEventListener('pause', () => {
@@ -309,7 +402,7 @@ audioPod.addEventListener('pause', () => {
 });
 
 audioPod.addEventListener('ended', () => {
-    cargarPista(indicePista + 1, true);
+    controlarReproductor('next');
 });
 
 audioPod.addEventListener('error', () => {
@@ -317,18 +410,16 @@ audioPod.addEventListener('error', () => {
 });
 
 pintarInfoPista();
-
-// ================= NUEVA FUNCIÓN: ARRASTRAR REPRODUCTOR POD POR LA PANTALLA =================
+// ================= ARRASTRAR REPRODUCTOR POD POR LA PANTALLA =================
 (function habilitarArrastrePod() {
     const pod = document.querySelector('.raiz-pod');
-    const manija = document.querySelector('.pod-header'); // Se arrastra desde la barra superior para no interferir con los botones
+    const manija = document.querySelector('.pod-header');
     if (!pod || !manija) return;
 
     let arrastrando = false;
     let offsetX = 0;
     let offsetY = 0;
 
-    // Inicia el arrastre y convierte bottom/right a left/top para moverlo en ambos ejes
     manija.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
 
@@ -344,7 +435,6 @@ pintarInfoPista();
         manija.setPointerCapture(e.pointerId);
     });
 
-    // Actualiza la posición limitándola dentro de los bordes visibles de la ventana
     manija.addEventListener('pointermove', (e) => {
         if (!arrastrando) return;
 
@@ -359,7 +449,6 @@ pintarInfoPista();
         pod.style.top = `${nuevaY}px`;
     });
 
-    // Finaliza el arrastre y libera la captura del puntero
     function detenerArrastre(e) {
         if (!arrastrando) return;
         arrastrando = false;
@@ -371,3 +460,132 @@ pintarInfoPista();
     manija.addEventListener('pointerup', detenerArrastre);
     manija.addEventListener('pointercancel', detenerArrastre);
 })();
+
+// ================= LÓGICA DE MODAL PARA TARJETAS =================
+const FICHAS_EDITORIALES = {
+    "Entre montañas y milpas": {
+        categoria: "01 // PUEBLOS INDÍGENAS",
+        etiqueta: "REGIÓN 01 • SIERRA Y VALLES",
+        detalle: "En las regiones montañosas de México conviven decenas de variantes lingüísticas como el zapoteco, mixteco, náhuatl y purépecha. La organización comunitaria se sostiene mediante asambleas, tequio y sistemas agrícolas adaptados a distintos pisos ecológicos.",
+        dato: "Dato clave: El sistema de cargos y el trabajo colectivo (tequio) mantienen la infraestructura, las fiestas y el cuidado del territorio."
+    },
+    "La memoria sigue hablando": {
+        categoria: "01 // PUEBLOS INDÍGENAS",
+        etiqueta: "REGIÓN 02 • PENÍNSULA DE YUCATÁN",
+        detalle: "El maaya t'aan (maya yucateco) es una de las lenguas originarias con mayor número de hablantes en México. Hoy vive tanto en la oralidad cotidiana como en la literatura contemporánea, la música, la radio comunitaria y medios digitales.",
+        dato: "Dato clave: Más de 770 mil personas hablan maya yucateco en Campeche, Yucatán y Quintana Roo."
+    },
+    "Caminos de la sierra": {
+        categoria: "01 // PUEBLOS INDÍGENAS",
+        etiqueta: "REGIÓN 03 • TERRITORIOS DE ALTURA",
+        detalle: "Habitar la sierra implica leer el clima, los manantiales y los ciclos del bosque. Los caminos comunales conectan pisos térmicos distintos permitiendo el intercambio de semillas, frutas de clima templado y productos de tierra caliente.",
+        dato: "Dato clave: La defensa de los bosques comunales convierte a muchas comunidades serranas en guardianas de la biodiversidad."
+    },
+    "La Milpa": {
+        categoria: "02 // GASTRONOMÍA",
+        etiqueta: "SISTEMA • AGROECOLOGÍA",
+        detalle: "La milpa no es un monocultivo, sino un policultivo inteligente: el maíz da soporte al frijol, el frijol fija nitrógeno en la tierra y la calabaza conserva la humedad del suelo con sus hojas anchas, acompañados de quelites y chiles.",
+        dato: "Dato clave: La palabra 'milpa' proviene del náhuatl 'milpan', que significa 'en lo sembrado'."
+    },
+    "La Nixtamalización": {
+        categoria: "02 // GASTRONOMÍA",
+        etiqueta: "PROCESO • QUÍMICA ANCESTRAL",
+        detalle: "Cocer el maíz con agua y cal (hidróxido de calcio) o ceniza ablanda el grano, libera la niacina (vitamina B3), multiplica el calcio biodisponible y permite formar una masa elástica para tortillas, tamales y atoles.",
+        dato: "Dato clave: Este proceso mesoamericano evitó enfermedades por deficiencia de niacina y sigue siendo base diaria de la alimentación."
+    },
+    "La Mesa Compartida": {
+        categoria: "02 // GASTRONOMÍA",
+        etiqueta: "COMUNIDAD • RECIPROCIDAD",
+        detalle: "En fiestas patronales, bodas o cosechas, cocinar en grandes cazuelas es una tarea colectiva. Preparar mole, barbacoa o tamales refuerza los lazos familiares y redistribuye alimentos entre toda la comunidad.",
+        dato: "Dato clave: En muchas comunidades, llevar comida a la mesa colectiva es una forma de corresponder a apoyos recibidos durante el año."
+    },
+    "Producción y Oficio": {
+        categoria: "04 // ECONOMÍA",
+        etiqueta: "LABOR • SABER HACER",
+        detalle: "Detrás de cada pieza textil, cerámica o de madera hay semanas o meses de trabajo: recolección de materias primas, hilado, teñido natural y armado en telar de cintura o pedal.",
+        dato: "Dato clave: El valor real de una pieza artesanal incluye el tiempo invertido y la transmisión generacional de la técnica."
+    },
+    "Mercados y Redes Locales": {
+        categoria: "04 // ECONOMÍA",
+        etiqueta: "INTERCAMBIO • TIANGUIS",
+        detalle: "Los tianguis regionales funcionan como nodos económicos y sociales donde productores directos intercambian alimentos, semillas, herramientas y textiles sin intermediarios.",
+        dato: "Dato clave: En varios mercados tradicionales aún se practica el trueque directo junto con el comercio monetario."
+    },
+    "Organización Colectiva": {
+        categoria: "04 // ECONOMÍA",
+        etiqueta: "COLECTIVO • AUTONOMÍA",
+        detalle: "Las cooperativas de artesanas, cafeticultores y productores forestales permiten fijar precios justos, acceder a materiales y decidir colectivamente cómo invertir los ingresos en la comunidad.",
+        dato: "Dato clave: Muchas cooperativas lideradas por mujeres han logrado comercializar directamente respetando su autoría."
+    },
+    "Memoria y Encuentro": {
+        categoria: "05 // FESTIVIDADES",
+        etiqueta: "TRADICIÓN • CICLO RITUAL",
+        detalle: "Las celebraciones como el Día de Muertos, Xantolo o Hanal Pixán articulan el calendario agrícola con el recuerdo familiar. Cada altar, flor y platillo responde a la historia propia de cada pueblo.",
+        dato: "Dato clave: No existe una sola forma de celebrar; cada región tiene nombres, altares y rituales distintos."
+    },
+    "Música y Danza": {
+        categoria: "05 // FESTIVIDADES",
+        etiqueta: "EXPRESIÓN • IDENTIDAD",
+        detalle: "Las bandas de viento, sones tradicionales y danzas ceremoniales acompañan la vida comunitaria. Participar como músico o danzante suele asumirse como un servicio honorífico hacia el pueblo.",
+        dato: "Dato clave: Los instrumentos, vestuarios y pasos conservan símbolos históricos y relatos territoriales."
+    }
+};
+
+function inicializarModalesTarjetas() {
+    const tarjetas = document.querySelectorAll('.folder-card');
+
+    tarjetas.forEach((tarjeta) => {
+        tarjeta.addEventListener('click', () => {
+            const tituloEl = tarjeta.querySelector('h4');
+            const textoEl = tarjeta.querySelector('p');
+            const tabEl = tarjeta.querySelector('.folder-tab');
+
+            const titulo = tituloEl ? tituloEl.textContent.trim() : 'Ficha editorial';
+            const resumen = textoEl ? textoEl.textContent.trim() : '';
+            const tabTexto = tabEl ? tabEl.textContent.trim() : 'ARCHIVO';
+
+            const ficha = FICHAS_EDITORIALES[titulo];
+
+            document.getElementById('modal-titulo').textContent = titulo;
+            document.getElementById('modal-categoria').textContent = ficha ? ficha.categoria : `ARCHIVO // ${tabTexto}`;
+            document.getElementById('modal-etiqueta').textContent = ficha ? ficha.etiqueta : tabTexto;
+            document.getElementById('modal-texto-principal').textContent = ficha ? ficha.detalle : resumen;
+            document.getElementById('modal-dato-extra').textContent = ficha ? ficha.dato : resumen;
+
+            const btnVivian = document.getElementById('modal-btn-vivian');
+            if (btnVivian) {
+                btnVivian.onclick = () => {
+                    cerrarModal();
+                    const ventanaChat = document.getElementById('ventana-chat');
+                    const inputPrompt = document.getElementById('prompt-ia');
+                    if (ventanaChat && ventanaChat.classList.contains('ventana-chat-oculta')) {
+                        toggleChat();
+                    }
+                    if (inputPrompt) {
+                        inputPrompt.value = `Cuéntame más sobre "${titulo}" en las culturas indígenas de México.`;
+                        inputPrompt.focus();
+                    }
+                };
+            }
+
+            document.getElementById('modal-ficha').classList.remove('modal-oculto');
+        });
+    });
+}
+
+function cerrarModal() {
+    const modal = document.getElementById('modal-ficha');
+    if (modal) modal.classList.add('modal-oculto');
+}
+
+function cerrarModalFondo(event) {
+    if (event.target.id === 'modal-ficha') {
+        cerrarModal();
+    }
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarModal();
+});
+
+inicializarModalesTarjetas();
